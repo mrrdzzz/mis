@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIS Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#16181d;
+    --panel:#1e2128;
+    --panel-2:#23262e;
+    --paper:#faf7f0;
+    --ink:#1b1d22;
+    --ink-soft:#4a4d55;
+    --muted:#878c96;
+    --muted-dim:#5c606a;
+    --line:#2c2f37;
+    --gold:#dcab5e;
+
+    --c1:#6c7bd8; /* Foundations */
+    --c2:#2ba39a; /* Databases */
+    --c3:#4f8fe0; /* Networking */
+    --c4:#d9952f; /* Organizations */
+    --c5:#d06a86; /* Ethics */
+    --c6:#5ca66b; /* Infrastructure */
+    --c7:#cf5b52; /* Networking-red */
+    --c8:#9b72c9; /* Chapter 8 */
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #1d2129 0%, var(--bg) 55%);
+    color:#e9ebef;
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 18px 56px;
+  }
+
+  .wrap{width:100%;max-width:760px}
+
+  /* ---------- header ---------- */
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+  .title-block h1{
+    font-family:'Fraunces',Georgia,serif;
+    font-weight:500;
+    font-size:30px;
+    letter-spacing:-0.01em;
+    margin:0;
+    line-height:1;
+  }
+  .title-block p{
+    margin:7px 0 0;
+    color:var(--muted);
+    font-size:13px;
+    font-family:'JetBrains Mono',monospace;
+    letter-spacing:0.02em;
+  }
+  .scorebox{
+    text-align:right;
+    font-family:'JetBrains Mono',monospace;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .scorebox .big{font-size:22px;color:var(--gold);font-weight:600}
+  .scorebox .lab{font-size:11px;color:var(--muted-dim);text-transform:uppercase;letter-spacing:0.12em;margin-top:3px}
+
+  /* ---------- category chips ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+  .chip{
+    border:1px solid var(--line);
+    background:var(--panel);
+    color:var(--muted);
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:0.02em;
+    padding:6px 11px;
+    border-radius:999px;
+    cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .chip:hover{color:#cfd2d8;border-color:#3a3e47}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--cat,var(--gold))}
+  .chip .cnt{color:var(--muted-dim);font-size:10.5px}
+  .chip.active{background:var(--cat,var(--gold));border-color:var(--cat,var(--gold));color:#15171c;font-weight:500}
+  .chip.active .cnt{color:rgba(21,23,28,.6)}
+  .chip.active .dot{background:#15171c;opacity:.55}
+
+
+  /* ---------- glossary / review separator ---------- */
+  .segs{
+    display:inline-flex;gap:4px;margin:0 0 20px;
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:4px;
+  }
+  .seg{
+    border:0;background:transparent;color:var(--muted);
+    font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:0.02em;
+    padding:6px 13px;border-radius:7px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;
+    transition:background .15s,color .15s;
+  }
+  .seg:hover{color:#cfd2d8}
+  .seg.active{background:var(--panel-2);color:var(--gold);font-weight:500;box-shadow:inset 0 0 0 1px #3a3e47}
+  .seg .scnt{font-size:10px;color:var(--muted-dim)}
+  .seg.active .scnt{color:rgba(220,171,94,.65)}
+
+  /* ---------- card ---------- */
+  .stage{perspective:1600px;margin-bottom:8px}
+  .card{
+    position:relative;
+    width:100%;
+    min-height:340px;
+    transform-style:preserve-3d;
+    transition:transform .5s cubic-bezier(.2,.7,.2,1);
+    cursor:pointer;
+  }
+  .card.flipped{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    background:var(--paper);
+    border-radius:14px;
+    padding:30px 34px;
+    display:flex;flex-direction:column;
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.65), 0 2px 0 rgba(0,0,0,.2);
+    border-top:4px solid var(--cat,var(--gold));
+  }
+  .back{transform:rotateY(180deg)}
+
+  .face .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .cat-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--cat,var(--gold));
+    font-weight:600;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .cat-tag .sq{width:9px;height:9px;border-radius:2px;background:var(--cat,var(--gold))}
+  .counter{font-family:'JetBrains Mono',monospace;font-size:12px;color:#a9a299}
+
+  .q-text{
+    color:var(--ink);
+    font-size:19px;
+    line-height:1.5;
+    font-weight:400;
+    flex:1;
+    display:flex;align-items:center;
+  }
+  .q-text .qline{display:block;width:100%}
+  .q-text .blank{
+    color:var(--cat,var(--gold));
+    font-weight:600;
+    letter-spacing:0.04em;
+    border-bottom:2px solid var(--cat,var(--gold));
+    padding:0 2px 1px;
+  }
+
+  .face .hint{
+    margin-top:18px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:#b3ada3;
+    letter-spacing:0.03em;
+  }
+
+  /* back face */
+  .a-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:0.12em;text-transform:uppercase;
+    color:#b3ada3;margin-bottom:10px;
+  }
+  .a-text{
+    font-family:'Fraunces',Georgia,serif;
+    color:var(--ink);
+    font-size:30px;
+    line-height:1.3;
+    font-weight:500;
+    flex:1;
+    display:flex;align-items:center;
+  }
+  .a-text.small{font-size:23px}
+  .a-multi{display:flex;flex-direction:column;gap:9px;font-size:21px}
+  .a-multi .pair{display:flex;gap:10px;align-items:baseline}
+  .a-multi .num{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--cat,var(--gold));flex:none;width:22px;font-weight:600}
+  .q-text .term-prompt{font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:30px;color:var(--ink);line-height:1.25;display:block;width:100%}
+  .a-def{
+    font-family:'Inter',sans-serif;font-size:15.5px;line-height:1.58;color:var(--ink);
+    font-weight:400;display:block;flex:1;min-height:0;overflow:auto;padding-right:4px;
+    align-self:stretch;
+  }
+  .a-def .pg{display:block;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#b3ada3;letter-spacing:0.04em}
+  .back .q-recall{
+    font-family:'Inter',sans-serif;
+    font-size:13px;color:var(--ink-soft);line-height:1.45;
+    border-top:1px solid #e7e1d6;padding-top:14px;margin-top:14px;
+  }
+
+  /* ---------- controls ---------- */
+  .progress{height:4px;background:var(--panel);border-radius:99px;overflow:hidden;margin:18px 0 16px}
+  .progress .fill{height:100%;background:var(--cat,var(--gold));width:0;transition:width .3s}
+
+  .controls{display:flex;align-items:center;gap:10px}
+  .nav-btn{
+    flex:none;width:46px;height:46px;border-radius:11px;
+    background:var(--panel);border:1px solid var(--line);color:#d4d7dd;
+    cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;
+    transition:background .15s,border-color .15s;
+  }
+  .nav-btn:hover{background:var(--panel-2);border-color:#3a3e47}
+  .nav-btn:disabled{opacity:.35;cursor:not-allowed}
+
+  .judge{flex:1;display:flex;gap:10px}
+  .jbtn{
+    flex:1;height:46px;border-radius:11px;cursor:pointer;border:1px solid;
+    font-family:'Inter',sans-serif;font-size:14px;font-weight:500;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:background .15s,transform .06s;
+  }
+  .jbtn:active{transform:translateY(1px)}
+  .jbtn.review{background:transparent;border-color:#473c3a;color:#e0a59c}
+  .jbtn.review:hover{background:#241d1c}
+  .jbtn.know{background:transparent;border-color:#36473c;color:#8fd3a3}
+  .jbtn.know:hover{background:#1b241d}
+  .jbtn .k{font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.6}
+
+  /* ---------- footer toolbar ---------- */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center;justify-content:space-between}
+  .tools-left{display:flex;gap:8px;flex-wrap:wrap}
+  .tbtn{
+    background:none;border:1px solid var(--line);color:var(--muted);
+    font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:0.02em;
+    padding:7px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+    transition:color .15s,border-color .15s;
+  }
+  .tbtn:hover{color:#cfd2d8;border-color:#3a3e47}
+  .tbtn.on{color:var(--gold);border-color:#4a3f23;background:#211d12}
+  .kbd-hint{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted-dim);letter-spacing:0.02em}
+  .kbd{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#aeb2bb}
+
+  .empty{
+    text-align:center;color:var(--muted);font-size:15px;padding:80px 20px;
+    background:var(--panel);border-radius:14px;border:1px solid var(--line);min-height:340px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  }
+  .empty b{color:#cfd2d8;font-weight:600;font-family:'Fraunces',serif;font-size:20px}
+
+  @media (max-width:560px){
+    .face{padding:24px 22px}
+    .q-text{font-size:17px}
+    .a-text{font-size:25px}
+    .q-text .term-prompt{font-size:24px}
+    .a-def{font-size:15px}
+    header{flex-direction:row}
+    .title-block h1{font-size:25px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card{transition:none}
+    .progress .fill{transition:none}
+  }
+  :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <h1>MIS Flashcards</h1>
+      <p id="sub">384 cards · 8 chapters</p>
+    </div>
+    <div class="scorebox">
+      <div class="big" id="known-count">0</div>
+      <div class="lab">mastered</div>
+    </div>
+  </header>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="segs" id="segs"></div>
+
+  <div id="card-area">
+    <div class="stage">
+      <div class="card" id="card" tabindex="0" role="button" aria-label="Flashcard. Press space to flip.">
+        <div class="face front">
+          <div class="meta">
+            <span class="cat-tag"><span class="sq"></span><span id="f-cat"></span></span>
+            <span class="counter" id="f-counter"></span>
+          </div>
+          <div class="q-text" id="f-q"></div>
+          <div class="hint">Tap card or press space to reveal</div>
+        </div>
+        <div class="face back">
+          <div class="meta">
+            <span class="cat-tag"><span class="sq"></span><span id="b-cat"></span></span>
+            <span class="counter" id="b-counter"></span>
+          </div>
+          <div class="a-label">Answer</div>
+          <div class="a-text" id="b-a"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress"><div class="fill" id="fill"></div></div>
+
+    <div class="controls">
+      <button class="nav-btn" id="prev" aria-label="Previous card">‹</button>
+      <div class="judge">
+        <button class="jbtn review" id="mark-review">Still learning <span class="k">J</span></button>
+        <button class="jbtn know" id="mark-know">Got it <span class="k">K</span></button>
+      </div>
+      <button class="nav-btn" id="next" aria-label="Next card">›</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tools-left">
+      <button class="tbtn" id="shuffle">⤮ Shuffle</button>
+      <button class="tbtn" id="review-only">◷ Review only</button>
+      <button class="tbtn" id="reset">↺ Reset progress</button>
+    </div>
+    <div class="kbd-hint"><span class="kbd">space</span> flip · <span class="kbd">←</span><span class="kbd">→</span> move</div>
+  </div>
+</div>
+
+<script>
+const CATS = {
+  ch1:{name:"Chapter 1", color:"var(--c1)"},
+  ch2:{name:"Chapter 2", color:"var(--c2)"},
+  ch3:{name:"Chapter 3", color:"var(--c3)"},
+  ch4:{name:"Chapter 4", color:"var(--c4)"},
+  ch5:{name:"Chapter 5", color:"var(--c5)"},
+  ch6:{name:"Chapter 6", color:"var(--c6)"},
+  ch7:{name:"Chapter 7", color:"var(--c7)"},
+  ch8:{name:"Chapter 8", color:"var(--c8)"},
+};
+
+// "___" in q marks the blank; a = answer (string or array of [num,label] pairs)
+const CARDS = [
+  {c:"ch1", q:"A(n) ___ describes how a company produces, delivers, and sells a product or service to create wealth.", a:"Business model"},
+  {c:"ch1", q:"___ refer to the logically related tasks and behaviors for accomplishing work.", a:"Business processes"},
+  {c:"ch1", q:"___ are specialized tasks performed in a business organization, including manufacturing and production, sales and marketing, finance and accounting, and human resources.", a:"Business functions"},
+  {c:"ch1", q:"___ are those assets required to derive value from a primary investment, such as new business models and new management behavior.", a:"Complementary assets"},
+  {c:"ch1", q:"___ is the physical equipment used for input, processing, and output activities in an information system.", a:"Computer hardware"},
+  {c:"ch1", q:"___ consists of the detailed, preprogrammed instructions that control and coordinate the computer hardware components in an information system.", a:"Computer software"},
+  {c:"ch1", q:"___ focuses primarily on knowledge of information technology, rather than the broader understanding of information systems.", a:"Computer literacy"},
+  {c:"ch1", q:"An organization's ___ is the fundamental set of assumptions, values, and ways of doing things that has been accepted by most of its members.", a:"Culture"},
+  {c:"ch1", q:"___ are streams of raw facts representing events occurring in organizations or the physical environment before they have been organized.", a:"Data"},
+  {c:"ch1", q:"___ consists of the software governing the organization of data on physical storage media.", a:"Data management technology"},
+  {c:"ch1", q:"___ assist with scheduling and communications at all levels of the firm (e.g., secretaries or clerks).", a:"Data workers"},
+  {c:"ch1", q:"In a(n) ___, nearly all of the organization's significant business relationships with customers, suppliers, and employees are digitally enabled and mediated.", a:"Digital firm"},
+  {c:"ch1", q:"Private intranets extended to authorized users outside the organization are called ___.", a:"Extranets"},
+  {c:"ch1", q:"___ is output that is returned to appropriate members of the organization to help them evaluate or correct the input stage.", a:"Feedback"},
+  {c:"ch1", q:"___ is data that have been shaped into a form that is meaningful and useful to human beings.", a:"Information"},
+  {c:"ch1", q:"A(n) ___ can be defined technically as a set of interrelated components that collect, process, store, and distribute information to support decision making and control.", a:"Information system"},
+  {c:"ch1", q:"___ encompasses an understanding of the management and organizational dimensions of systems as well as the technical dimensions of systems.", a:"Information systems literacy"},
+  {c:"ch1", q:"___ consists of all the hardware and software that a firm needs to use in order to achieve its business objectives.", a:"Information technology (IT)"},
+  {c:"ch1", q:"___ captures or collects raw data from within the organization or from its external environment.", a:"Input"},
+  {c:"ch1", q:"The ___ is a global network of networks that uses universal standards to connect millions of different networks.", a:"Internet"},
+  {c:"ch1", q:"Internal corporate networks based on Internet technology are called ___.", a:"Intranets"},
+  {c:"ch1", q:"___ such as engineers, scientists, or architects, design products or services and create new knowledge for the firm.", a:"Knowledge workers"},
+  {c:"ch1", q:"The field of ___ tries to achieve a broader information systems literacy by dealing with behavioral as well as technical issues surrounding the development, use, and impact of information systems.", a:"Management information systems (MIS)"},
+  {c:"ch1", q:"___ carries out the programs and plans of senior management.", a:"Middle management"},
+  {c:"ch1", q:"A(n) ___ links two or more computers to share data or resources, such as a printer.", a:"Network"},
+  {c:"ch1", q:"___ transfers data from one physical location to another.", a:"Networking and telecommunications technology"},
+  {c:"ch1", q:"___ is responsible for monitoring the daily activities of the business.", a:"Operational management"},
+  {c:"ch1", q:"Investments in organization and management, such as new business processes, management behavior, and culture, are also known as ___.", a:"Organizational and management capital"},
+  {c:"ch1", q:"___ transfers the processed information to the people who will use it or to the activities for which it will be used.", a:"Output"},
+  {c:"ch1", q:"___ converts raw input into a meaningful form.", a:"Processing"},
+  {c:"ch1", q:"___ actually produce the product and deliver the service.", a:"Production or service workers"},
+  {c:"ch1", q:"___ makes long-range strategic decisions about products and services as well as ensures financial performance of the firm.", a:"Senior management"},
+  {c:"ch1", q:"The ___ sees systems as composed of both technical and social elements that must be mutually adjusted to achieve a fit.", a:"Sociotechnical view"},
+  {c:"ch1", q:"The ___ is a service provided by the Internet that uses universally accepted standards for storing, retrieving, formatting, and displaying information in a page format.", a:"World Wide Web"},
+  {c:"ch1", q:"___ provides the foundation, or platform, on which the firm can build its specific information systems.", a:"Information technology (IT) infrastructure"},
+  {c:"ch1", q:"How are information systems transforming business, and why are they so essential for running and managing a business today?", a:"Information systems are transforming business by enabling global operations, fast-paced supply chains, and new digital products. They are essential for achieving six strategic business objectives: operational excellence, new products/services/business models, customer/supplier intimacy, improved decision making, competitive advantage, and day-to-day survival.", t:"rq"},
+  {c:"ch1", q:"What is an information system? How does it work? What are its management, organization, and technology components? Why are complementary assets essential?", a:"An IS collects, processes, stores, and disseminates information. It works via input, processing, and output. Its components are Management (leadership, strategy), Organization (hierarchy, business processes, culture), and Technology (hardware, software, data management, networking). Complementary assets (like new business models and organizational culture) are essential to optimize and realize actual value from IT investments.", t:"rq"},
+  {c:"ch1", q:"What academic disciplines are used to study information systems, and how does each contribute to an understanding of information systems?", a:"The technical approach uses Computer Science (computability/computation methods), Management Science (decision-making models), and Operations Research (optimizing parameters). The behavioral approach uses Sociology (impact on groups/organizations), Psychology (how humans perceive/use information), and Economics (impact on control and cost structures).", t:"rq"},
+  {c:"ch2", q:"The ___ is responsible for enterprise-wide governance and utilization of information to maximize the value the organization can realize from its data.", a:"Chief data officer (CDO)"},
+  {c:"ch2", q:"The ___ is a senior manager who oversees the use of information technology in the firm.", a:"Chief information officer (CIO)"},
+  {c:"ch2", q:"The ___ is responsible for the firm's knowledge management program, helping design programs and systems to find new sources of knowledge.", a:"Chief knowledge officer (CKO)"},
+  {c:"ch2", q:"___ is working with others to achieve shared and explicit goals.", a:"Collaboration"},
+  {c:"ch2", q:"___ systems help manage relationships with customers to optimize revenue, profitability, customer satisfaction, and customer retention.", a:"Customer relationship management (CRM) systems"},
+  {c:"ch2", q:"___ focus on problems that are unique and rapidly changing, for which the procedure for arriving at a solution may not be fully predefined in advance.", a:"Decision-support systems (DSS)"},
+  {c:"ch2", q:"A(n) ___ displays on a single screen graphs and charts of key performance indicators for managing a company.", a:"Digital dashboard"},
+  {c:"ch2", q:"___ is the part of e-business that deals with the buying and selling of goods and services over the Internet.", a:"Electronic commerce (e-commerce)"},
+  {c:"ch2", q:"___ refers to the application of the Internet and networking technologies to digitally enable government and public sector agencies' relationships with citizens, businesses, and other arms of government.", a:"E-government"},
+  {c:"ch2", q:"___ are systems that span functional areas, focus on executing business processes across the business firm, and include all levels of management.", a:"Enterprise applications"},
+  {c:"ch2", q:"___, also known as enterprise resource planning (ERP) systems, integrate business processes in manufacturing and production, finance and accounting, sales and marketing, and human resources into a single software system.", a:"Enterprise systems"},
+  {c:"ch2", q:"___ help senior management address nonroutine decisions requiring judgment, evaluation, and insight because there is no agreed-on procedure for arriving at a solution.", a:"Executive support systems (ESS)"},
+  {c:"ch2", q:"The ___ is the formal organizational unit responsible for information technology services, consisting of specialists such as programmers, systems analysts, and project leaders.", a:"Information systems department"},
+  {c:"ch2", q:"___ are leaders of teams of programmers and analysts, project managers, physical facility managers, telecommunications managers, or database specialists.", a:"Information systems managers"},
+  {c:"ch2", q:"Supply chain management systems are one type of ___ because they automate the flow of information across organizational boundaries.", a:"Interorganizational system"},
+  {c:"ch2", q:"A(n) ___ uses a web interface to present integrated personalized business content to its users.", a:"Portal"},
+  {c:"ch2", q:"___ are highly trained technical specialists who write the software instructions for computers.", a:"Programmers"},
+  {c:"ch2", q:"___ is the use of social networking platforms, including Facebook, Twitter, and internal corporate social tools, to engage employees, customers, and suppliers.", a:"Social business"},
+  {c:"ch2", q:"___ systems help manage relationships with suppliers, purchasing firms, distributors, and logistics companies so they can share information about orders, production, inventory levels, and delivery.", a:"Supply chain management (SCM) systems"},
+  {c:"ch2", q:"___ constitute the principal liaisons between the information systems groups and the rest of the organization.", a:"Systems analysts"},
+  {c:"ch2", q:"___ have a specific mission that someone in the business assigned to them, and they are required to complete it by working together.", a:"Teams"},
+  {c:"ch2", q:"___ is an integrated audio and visual environment that allows a person to give the appearance of being present at a location other than his or her true physical location.", a:"Telepresence"},
+  {c:"ch2", q:"A(n) ___ is a computerized system that performs and records the daily routine transactions necessary to conduct business, such as sales order entry, hotel reservations, or payroll.", a:"Transaction processing systems (TPS)"},
+  {c:"ch2", q:"___ is a contemporary term for data and software tools for organizing, analyzing, and providing access to data to help managers and other enterprise users make more informed decisions.", a:"Business intelligence"},
+  {c:"ch2", q:"The ___ is responsible for ensuring that the company complies with existing data privacy laws.", a:"Chief privacy officer (CPO)"},
+  {c:"ch2", q:"The ___ is in charge of information systems security for the firm and is responsible for enforcing the firm's information security policy.", a:"Chief security officer (CSO)"},
+  {c:"ch2", q:"___ refers to the use of digital technology and the Internet to execute the major business processes in the enterprise.", a:"Electronic business (e-business)"},
+  {c:"ch2", q:"___ are representatives of departments outside of the information systems group for whom applications are developed.", a:"End users"},
+  {c:"ch2", q:"___ includes the strategy and policies for using information technology within an organization, specifying the decision rights and framework for accountability.", a:"IT governance"},
+  {c:"ch2", q:"___ enable organizations to better manage processes for capturing and applying knowledge and expertise.", a:"Knowledge management systems (KMS)"},
+  {c:"ch2", q:"___ designates a specific category of information systems serving middle management, providing reports on the organization's current performance.", a:"Management information systems (MIS)"},
+  {c:"ch2", q:"What are business processes? How are they related to information systems?", a:"Business processes are the logically related sets of tasks and behaviors that define how specific business work is performed. Information systems are related to them because they automate many steps in these processes, streamline workflows, and can fundamentally change the flow of information across the organization.", t:"rq"},
+  {c:"ch2", q:"How do systems serve the different management groups in a business, and how do systems that link the enterprise improve organizational performance?", a:"Transaction Processing Systems (TPS) serve operational management by recording daily routines. MIS and DSS serve middle management for monitoring and non-routine decisions. Executive Support Systems (ESS) serve senior management for strategic decisions. Enterprise applications (ERP, SCM, CRM, KMS) link the enterprise by coordinating processes across functional boundaries, heavily improving efficiency.", t:"rq"},
+  {c:"ch2", q:"Why are systems for collaboration and social business so important and what technologies do they use?", a:"They are important because work has become increasingly team-based, complex, and geographically distributed; collaboration drives innovation, productivity, and customer service. Technologies used include email, wikis, shared workspaces, enterprise social networks, and cloud collaboration platforms (like Microsoft Teams or Google Workspace).", t:"rq"},
+  {c:"ch2", q:"What is the role of the information systems function in a business?", a:"The IS function is responsible for maintaining the IT infrastructure (hardware, software, networks, and data). It provides IT services to all other departments and comprises programmers, systems analysts, project leaders, and managers, typically headed by a Chief Information Officer (CIO).", t:"rq"},
+  {c:"ch3", q:"The ___ views the firm as a nexus of contracts among self-interested individuals rather than as a unified, profit-maximizing entity.", a:"Agency theory"},
+  {c:"ch3", q:"___ involves comparing the efficiency and effectiveness of your business processes against strict standards and then measuring performance against those standards.", a:"Benchmarking"},
+  {c:"ch3", q:"___ are usually identified by consulting companies, research organizations, government agencies, and industry associations as the most successful solutions or problem-solving methods for consistently and effectively achieving a business objective.", a:"Best practices"},
+  {c:"ch3", q:"A(n) ___ is another term for loosely coupled but interdependent networks of suppliers, distributors, outsourcing firms, transportation service firms, and technology manufacturers.", a:"Business ecosystem"},
+  {c:"ch3", q:"Porter's ___ model argues that a firm's strategic position is determined by traditional competitors, new market entrants, substitute products and services, customers, and suppliers.", a:"Competitive forces model"},
+  {c:"ch3", q:"A(n) ___ is an activity for which a firm is a world-class leader, relying on knowledge that is gained over many years of experience and a first-class research organization.", a:"Core competency"},
+  {c:"ch3", q:"___ focuses on all aspects of a customer's encounter with the company—from discovering the product to purchasing, using, and eventually retiring or upgrading the product.", a:"Customer experience management"},
+  {c:"ch3", q:"___ are substitute products that perform as well or better than anything currently produced, completely changing the business environment.", a:"Disruptive technologies"},
+  {c:"ch3", q:"A(n) ___ system directly links consumer behavior to distribution and production and supply chains.", a:"Efficient customer response system"},
+  {c:"ch3", q:"The ability to offer individually tailored products or services using the same production resources as bulk production is called ___.", a:"Mass customization"},
+  {c:"ch3", q:"In ___, the marginal costs of adding another participant are near zero, whereas the marginal gain is much larger (e.g., adding a new user to a telephone network).", a:"Network economics"},
+  {c:"ch3", q:"A(n) ___ is a stable, formal social structure that takes resources from the environment and processes them to produce outputs.", a:"Organization"},
+  {c:"ch3", q:"Digital ___ provide a two-sided market allowing buyers and sellers to interact and transact, effectively lowering search and transaction costs.", a:"Platforms"},
+  {c:"ch3", q:"Standard operating procedures are precise rules, procedures, and practices that have been developed to cope with virtually all expected situations; they are also called ___.", a:"Routines"},
+  {c:"ch3", q:"The cost of switching from one product or service to a competitor is called ___.", a:"Switching costs"},
+  {c:"ch3", q:"The ___ theory argues that firms and individuals seek to economize on transaction costs, much as they do on production costs.", a:"Transaction cost theory"},
+  {c:"ch3", q:"The ___ model highlights specific activities in the business where competitive strategies can best be applied and where information systems are most likely to have a strategic impact.", a:"Value chain model"},
+  {c:"ch3", q:"A(n) ___ is a collection of independent firms that use information technology to coordinate their value chains to produce a product or service for a market collectively.", a:"Value web"},
+  {c:"ch3", q:"A(n) ___ uses networks to link people, assets, and ideas, enabling it to ally with other companies to create and distribute products and services without being limited by traditional organizational boundaries or physical locations.", a:"Virtual company"},
+  {c:"ch3", q:"___ are most directly related to the production and distribution of the firm's products and services, which create value for the customer.", a:"Primary activities"},
+  {c:"ch3", q:"Information systems can be used to enable ___, creating new products and services, or greatly changing the customer convenience in using existing products and services.", a:"Product differentiation"},
+  {c:"ch3", q:"___ make the delivery of the primary activities possible and consist of organization infrastructure, human resources, technology, and procurement.", a:"Support activities"},
+  {c:"ch3", q:"Which features of organizations do managers need to know about to build and use information systems successfully?", a:"Managers need to understand an organization's structural characteristics, standard operating procedures (routines), internal politics, organizational culture, and the surrounding business environment to ensure a successful fit with new information systems.", t:"rq"},
+  {c:"ch3", q:"What is the impact of information systems on organizations?", a:"Economically, IS reduces transaction costs and internal management (agency) costs, allowing organizations to shrink and flatten their hierarchies. Behaviorally, IS broadens the distribution of information, empowering lower-level employees but often sparking organizational resistance by shifting power and culture.", t:"rq"},
+  {c:"ch3", q:"How do Porter's competitive forces model, the value chain model, synergies, core competencies, and network economics help companies develop competitive strategies using information systems?", a:"Porter's model identifies external threats that IS can counter (via low-cost leadership, product differentiation, or market niche). The value chain identifies specific primary/support activities where IS adds value. IS also helps businesses achieve synergies (linking operations), leverage core competencies (sharing knowledge), and capitalize on network economics.", t:"rq"},
+  {c:"ch3", q:"What are the challenges posed by strategic information systems, and how should they be addressed?", a:"Challenges include the fact that strategic systems require difficult sociotechnical changes, and the competitive advantages they provide are often easily copied by rivals. To address this, organizations must align IT with business objectives, perform strategic systems analysis, and continuously innovate.", t:"rq"},
+  {c:"ch4", q:"___ refers to the mechanisms for assessing responsibility for decisions made and actions taken.", a:"Accountability"},
+  {c:"ch4", q:"___ is a type of repetitive stress injury where pressure on the median nerve through the wrist's bony structure produces pain.", a:"Carpal tunnel syndrome (CTS)"},
+  {c:"ch4", q:"___ is the commission of acts involving a computer that may not be illegal but are considered unethical.", a:"Computer abuse"},
+  {c:"ch4", q:"___ is the commission of illegal acts through the use of a computer or against a computer system.", a:"Computer crime"},
+  {c:"ch4", q:"___ refers to any eyestrain condition related to display screen use in desktop computers, laptops, e-readers, smartphones, and handheld video games.", a:"Computer vision syndrome (CVS)"},
+  {c:"ch4", q:"___ are small text files deposited on a computer hard drive when a user visits web sites.", a:"Cookies"},
+  {c:"ch4", q:"___ is a statutory grant that protects creators of intellectual property from having their work copied by others for any purpose during the life of the author plus an additional 70 years.", a:"Copyright"},
+  {c:"ch4", q:"The ___ refers to large disparities in access to computers and the Internet among different social groups and different locations.", a:"Digital divide"},
+  {c:"ch4", q:"The ___ is an act that adjusts copyright laws to the Internet Age by making it illegal to make, distribute, or use devices that circumvent technology-based protections of copyrighted materials.", a:"Digital Millennium Copyright Act (DMCA)"},
+  {c:"ch4", q:"___ is a process in which laws are known and understood, and there is an ability to appeal to higher authorities to ensure that the laws are applied correctly.", a:"Due process"},
+  {c:"ch4", q:"The ___ states that if something someone else has created is useful to you, it has value, and you should assume the creator wants compensation for this work.", a:"Ethical no-free-lunch rule"},
+  {c:"ch4", q:"___ refers to the principles of right and wrong that individuals, acting as free moral agents, use to make choices to guide their behaviors.", a:"Ethics"},
+  {c:"ch4", q:"___ is a set of principles governing the collection and use of information about individuals, which forms the basis of most U.S. and European privacy laws.", a:"Fair Information Practices (FIP)"},
+  {c:"ch4", q:"The ___ is a principle stating that you should put yourself in the place of others, and think of yourself as the object of the decision.", a:"Golden Rule"},
+  {c:"ch4", q:"___ states that if an action is not right for everyone to take, it is not right for anyone.", a:"Immanuel Kant's categorical imperative"},
+  {c:"ch4", q:"___ can be defined as consent given with knowledge of all the facts needed to make a rational decision.", a:"Informed consent"},
+  {c:"ch4", q:"___ is considered to be tangible and intangible products of the mind created by individuals or corporations.", a:"Intellectual property"},
+  {c:"ch4", q:"___ is a feature of political systems in which a body of laws is in place that permits individuals to recover the damages done to them by other actors, systems, or organizations.", a:"Liability"},
+  {c:"ch4", q:"___ is a data analysis technology that can take information about people from many disparate sources and correlate relationships to find obscure connections.", a:"Nonobvious relationship awareness (NORA)"},
+  {c:"ch4", q:"An ___ model of informed consent permits the collection of personal information until the consumer specifically requests that the data not be collected.", a:"Opt-out"},
+  {c:"ch4", q:"An ___ model of informed consent means a business is prohibited from collecting any personal information unless the consumer specifically takes action to approve information collection and use.", a:"Opt-in"},
+  {c:"ch4", q:"A(n) ___ grants the owner an exclusive monopoly on the ideas behind an invention for 20 years.", a:"Patent"},
+  {c:"ch4", q:"___ is the claim of individuals to be left alone, free from surveillance or interference from other individuals or organizations, including the state.", a:"Privacy"},
+  {c:"ch4", q:"The use of computers to combine data from multiple sources and create electronic dossiers of detailed information on individuals is called ___.", a:"Profiling"},
+  {c:"ch4", q:"___ means that you accept the potential costs, duties, and obligations for the decisions you make.", a:"Responsibility"},
+  {c:"ch4", q:"The ___ states that one should take the action that produces the least harm or the least potential cost.", a:"Risk aversion principle"},
+  {c:"ch4", q:"A(n) ___ is a private, self-regulating policy and enforcement mechanism that meets the objectives of government regulators and legislation but does not involve government regulation or enforcement.", a:"Safe harbor"},
+  {c:"ch4", q:"The ___ states that if an action cannot be taken repeatedly, it is not right to take at all.", a:"Slippery slope rule"},
+  {c:"ch4", q:"___ is junk email sent by an organization or individual to a mass audience of Internet users who have expressed no interest in the product or service being marketed.", a:"Spam"},
+  {c:"ch4", q:"___ can secretly install itself on an Internet user's computer by piggybacking on larger applications to collect information about the user.", a:"Spyware"},
+  {c:"ch4", q:"Any intellectual work or product used for a business purpose that can be classified as belonging to that business, provided it is not based on information in the public domain, is a(n) ___.", a:"Trade secret"},
+  {c:"ch4", q:"___ are the marks, symbols, and images used to distinguish products in the marketplace.", a:"Trademarks"},
+  {c:"ch4", q:"The ___ states that you should take the action that achieves the higher or greater value.", a:"Utilitarian principle"},
+  {c:"ch4", q:"___, also called web bugs, are tiny software programs that keep a record of users' online clickstream and report this data back to whomever owns the tracking file invisibly embedded in email messages and web pages.", a:"Web beacons"},
+  {c:"ch4", q:"The ___ is a European Union regulation that requires businesses to have explicit consent from consumers before collecting or using their personal data.", a:"General Data Protection Regulation (GDPR)"},
+  {c:"ch4", q:"___ include the rights that individuals and organizations have with respect to information that pertains to themselves.", a:"Information rights"},
+  {c:"ch4", q:"___ is a common occupational disease that occurs when muscle groups are forced through tens of thousands of repetitions under low-impact loads.", a:"Repetitive stress injury (RSI)"},
+  {c:"ch4", q:"What ethical, social, and political issues are raised by information systems?", a:"Information systems raise issues because they create intense social change and disrupt existing power structures. The main moral dimensions involve information rights (privacy), property rights (intellectual property), accountability/liability, system quality, and the quality of life.", t:"rq"},
+  {c:"ch4", q:"What specific principles for conduct can be used to guide ethical decisions?", a:"Six ethical principles can be used: the Golden Rule, Immanuel Kant's Categorical Imperative, the Slippery Slope Rule (Descartes' rule of change), the Utilitarian Principle, the Risk Aversion Principle, and the Ethical 'No-Free-Lunch' Rule.", t:"rq"},
+  {c:"ch4", q:"Why do contemporary information systems technology and the Internet pose challenges to the protection of individual privacy and intellectual property?", a:"Digital technology makes it cheap and easy to assemble, profile, and distribute vast amounts of personal data using tools like cookies, spyware, and NORA. For intellectual property, digital media is easily copied, altered, and transmitted globally, challenging traditional copyright, patent, and trade secret protections.", t:"rq"},
+  {c:"ch4", q:"How have information systems affected laws for establishing accountability and liability and the quality of everyday life?", a:"Software flaws and poor data quality can cause system failures resulting in significant financial or physical harm, complicating liability. Quality of life issues include computer crime/abuse, job destruction through reengineering, the 'digital divide' (equity issues), and health risks like Carpal Tunnel Syndrome (CTS).", t:"rq"},
+  {c:"ch5", q:"A(n) ___ handles all application operations between a user and an organization's back-end business systems.", a:"Application server"},
+  {c:"ch5", q:"___ are small, specialized software programs that run on the Internet, on your computer, or on your mobile phone or tablet and are generally delivered over the Internet.", a:"Apps"},
+  {c:"ch5", q:"The phenomenon of allowing employees to use their personal mobile devices in the workplace is known as ___.", a:"BYOD"},
+  {c:"ch5", q:"The user point of entry for the required function in client/server computing is normally a desktop or laptop computer called a(n) ___.", a:"Clients"},
+  {c:"ch5", q:"___ splits processing between clients and servers, with both assigned different functions.", a:"Client/server computing"},
+  {c:"ch5", q:"___ is a model of computing in which computer processing, storage, software, and other services are provided as a pool of virtualized resources over a network, primarily the Internet.", a:"Cloud computing"},
+  {c:"ch5", q:"The phenomenon in which new information technology first emerges in the consumer market and spreads into business organizations is called ___.", a:"Consumerization of IT"},
+  {c:"ch5", q:"___ is a method of optimizing cloud computing systems by performing some data processing on a set of linked servers at the edge of the network, near the source of the data.", a:"Edge computing"},
+  {c:"ch5", q:"___ refers to practices and technologies for designing, manufacturing, using, and disposing of computers, servers, and associated devices to minimize impact on the environment.", a:"Green computing (green IT)"},
+  {c:"ch5", q:"___ is a page description language for specifying how text, graphics, video, and sound are placed on a web page and for creating dynamic links to other web pages and objects.", a:"Hypertext Markup Language (HTML)"},
+  {c:"ch5", q:"In ___, customers use processing, storage, networking, and other computing resources from cloud service providers to run their information systems.", a:"Infrastructure as a service (IaaS)"},
+  {c:"ch5", q:"___ is an operating system-independent, processor-independent, object-oriented programming language created by Sun Microsystems.", a:"Java"},
+  {c:"ch5", q:"___ are older transaction processing systems created for older computers that continue to be used to avoid the high cost of replacing or redesigning them.", a:"Legacy systems"},
+  {c:"ch5", q:"___ is an inexpensive, robust open source operating system similar to Unix that can run on multiple hardware platforms.", a:"Linux"},
+  {c:"ch5", q:"A(n) ___ is the largest computer, a powerhouse with massive memory and extremely rapid processing power that is used for very large business, scientific, or military applications.", a:"Mainframe"},
+  {c:"ch5", q:"A(n) ___ is a software application created by combining different, already existing software applications and web services to create a new hybrid capability.", a:"Mashup"},
+  {c:"ch5", q:"___ asserts that the number of components on a computer chip with the smallest manufacturing costs doubles every 18 months to two years.", a:"Moore's Law"},
+  {c:"ch5", q:"A(n) ___ is an integrated circuit to which two or more processor cores have been attached for enhanced performance, reduced power consumption, and more efficient simultaneous processing of multiple tasks.", a:"Multicore processor"},
+  {c:"ch5", q:"___ uses individual atoms and molecules to create computer chips and other devices that are thousands of times smaller than current technologies permit.", a:"Nanotechnology"},
+  {c:"ch5", q:"In ___, firms purchase computing power from remote providers and pay only for the computing power they use.", a:"On-demand computing"},
+  {c:"ch5", q:"___ is produced by a community of several hundred thousand programmers around the world and is free and can be modified by users.", a:"Open source software"},
+  {c:"ch5", q:"A(n) ___ is the system software that manages and controls the computer's activities.", a:"Operating system"},
+  {c:"ch5", q:"The practice of contracting computer center operations, telecommunications networks, or applications development to external vendors is called ___.", a:"Outsourcing"},
+  {c:"ch5", q:"In ___, customers use infrastructure and programming tools supported by the cloud service provider to develop their own applications.", a:"Platform as a service (PaaS)"},
+  {c:"ch5", q:"A(n) ___ is operated solely for an organization; it may be managed by the organization or a third party and may exist on or off premises.", a:"Private cloud"},
+  {c:"ch5", q:"A(n) ___ is owned and maintained by a cloud service provider and made available to the general public or industry groups.", a:"Public cloud"},
+  {c:"ch5", q:"___ uses the principles of quantum physics to represent data and perform operations on these data, allowing it to process units of data as 0, 1, or both simultaneously.", a:"Quantum computing"},
+  {c:"ch5", q:"___ refers to the ability of a computer, product, or system to expand to serve a large number of users without breaking down.", a:"Scalability"},
+  {c:"ch5", q:"A(n) ___ is a formal contract between customers and their service providers that defines the specific responsibilities of the service provider and the level of service expected by the customer.", a:"Service level agreement (SLA)"},
+  {c:"ch5", q:"A(n) ___ is a set of self-contained services that communicate with each other to create a working software application.", a:"Service-oriented architecture (SOA)"},
+  {c:"ch5", q:"In ___, customers use software hosted by the vendor on the vendor's cloud infrastructure and delivered over a network.", a:"Software as a service (SaaS)"},
+  {c:"ch5", q:"A(n) ___ is a prewritten commercially available set of software programs that eliminates the need for a firm to write its own software programs for certain functions.", a:"Software package"},
+  {c:"ch5", q:"The ___ model can be used to analyze these direct and indirect costs to help firms determine the actual cost of specific technology implementations.", a:"Total cost of ownership (TCO)"},
+  {c:"ch5", q:"___ is the process of presenting a set of computing resources so that they can all be accessed in ways that are not restricted by physical configuration or geographic location.", a:"Virtualization"},
+  {c:"ch5", q:"A(n) ___ maintains a large web server, or series of servers, and provides fee-paying subscribers with space to maintain their websites.", a:"Web hosting service"},
+  {c:"ch5", q:"___ are a set of loosely coupled software components that exchange information with each other using universal web communication standards and languages.", a:"Web services"},
+  {c:"ch5", q:"___ is an open-source mobile operating system developed by Google.", a:"Android"},
+  {c:"ch5", q:"___ is the operating system for the immensely popular Apple iPad, iPhone, and iPod Touch.", a:"iOS"},
+  {c:"ch5", q:"___ is a lightweight operating system designed by Google for cloud computing using web-connected computers or netbooks.", a:"Chrome OS"},
+  {c:"ch5", q:"___ is a robust, multi-user operating system originally developed at Bell Labs, widely used for workstations and network servers.", a:"Unix"},
+  {c:"ch5", q:"___ is a family of operating systems developed by Microsoft for personal computers.", a:"Windows"},
+  {c:"ch5", q:"___ is a widely used client operating system from Microsoft.", a:"Windows 10"},
+  {c:"ch5", q:"A(n) ___ provides clients with services such as data storage, application hosting, or network routing.", a:"Server"},
+  {c:"ch5", q:"A(n) ___ is software that manages requests for web pages on the computer where they are stored and delivers the page to the user's computer.", a:"Web server"},
+  {c:"ch5", q:"A(n) ___ is an easy-to-use software tool with a graphical user interface for displaying web pages and for accessing the web and other Internet resources.", a:"Web browser"},
+  {c:"ch5", q:"In a(n) ___, the work of the entire network is balanced over several different levels of servers, depending on the kind of service being requested.", a:"Multitiered client/server architecture"},
+  {c:"ch5", q:"___ interfaces allow users to interact with a computer by using multiple fingers to perform gestures.", a:"Multitouch"},
+  {c:"ch5", q:"___ are midrange computers used in systems for universities, factories, or research laboratories.", a:"Minicomputers"},
+  {c:"ch5", q:"___ are small, lightweight subnotebooks optimized for wireless communication and Internet access.", a:"Tablet computers"},
+  {c:"ch5", q:"Any computer that uses Intel microprocessors (or compatible processors) and a Windows operating system is called a(n) ___.", a:"Wintel PC"},
+  {c:"ch5", q:"___ solves the problem of integrating multimedia by making it possible to embed images, audio, and video directly into a document without add-on programs.", a:"HTML5"},
+  {c:"ch5", q:"___ is a popular programming language used primarily to create interactive effects within web browsers.", a:"JavaScript"},
+  {c:"ch5", q:"___ is a foundation technology for web services that enables data to be stored and exchanged between systems in a standard way.", a:"XML"},
+  {c:"ch5", q:"A(n) ___ is a computing model where firms use their own infrastructure for their most essential core activities and adopt public cloud computing for less critical systems.", a:"Hybrid cloud"},
+  {c:"ch5", q:"___ software monitors, manages, and secures mobile devices that are deployed across multiple mobile service providers and across multiple mobile operating systems.", a:"Mobile device management (MDM)"},
+  {c:"ch5", q:"___ separates the software for managing data storage from storage hardware, allowing pooling of resources.", a:"Software-defined storage (SDS)"},
+  {c:"ch5", q:"___ are specifications that establish the compatibility of products and the ability to communicate in a network.", a:"Technology standards"},
+  {c:"ch5", q:"What is IT infrastructure, and what are the stages and drivers of IT infrastructure evolution?", a:"IT infrastructure is the shared technology resources providing the platform for the firm's IS. Stages of evolution: Mainframe/minicomputer, Personal computer, Client/server, Enterprise computing, and Cloud/mobile computing. Drivers include Moore's Law, the Law of Mass Digital Storage, network economics, and declining communication costs.", t:"rq"},
+  {c:"ch5", q:"What are the components of IT infrastructure?", a:"The major components are: computer hardware platforms, operating system platforms, enterprise software applications, data management and storage, networking/telecommunications platforms, Internet platforms, and consulting/system integration services.", t:"rq"},
+  {c:"ch5", q:"What are the current trends in computer hardware platforms?", a:"Current trends include the mobile digital platform (smartphones/tablets), consumerization of IT and BYOD, quantum computing, virtualization, cloud computing, edge computing, green computing, and the use of high-performance multicore processors.", t:"rq"},
+  {c:"ch5", q:"What are the current computer software platforms and trends?", a:"Trends include the rise of open-source software (like Linux), Java, HTML/HTML5 for web development, and web services using XML. Additionally, firms are increasingly relying on software as a service (SaaS), software packages, and external outsourcing.", t:"rq"},
+  {c:"ch5", q:"What are the challenges of managing IT infrastructure and management solutions?", a:"Challenges include dealing with scalability and platform changes, managing IT governance (who controls the IT), and deciding on infrastructure investments. Management solutions involve using the Total Cost of Ownership (TCO) model to accurately analyze direct and indirect technology costs.", t:"rq"},
+  {c:"ch6", q:"A(n) ___ is a preconfigured hardware-software system that is specifically designed for high-speed analysis of large datasets.", a:"Analytic platform"},
+  {c:"ch6", q:"Each characteristic or quality describing a particular entity is called a(n) ___.", a:"Attribute"},
+  {c:"ch6", q:"___ refers to data sets with volumes so huge that they are beyond the ability of typical DBMS to capture, store, and analyze.", a:"Big data"},
+  {c:"ch6", q:"A(n) ___ represents the smallest unit of data a computer can handle.", a:"Bit"},
+  {c:"ch6", q:"___ is a distributed ledger system that stores data in a peer-to-peer network where transactions are recorded chronologically and immutably.", a:"Blockchain"},
+  {c:"ch6", q:"A group of bits, called a(n) ___, represents a single character, which can be a letter, a number, or another symbol.", a:"Byte"},
+  {c:"ch6", q:"___ consists of activities for detecting and correcting data in a database that are incorrect, incomplete, improperly formatted, or redundant.", a:"Data cleansing"},
+  {c:"ch6", q:"___ capability is used to specify the structure of the content of the database.", a:"Data definition"},
+  {c:"ch6", q:"A(n) ___ is an automated or manual file that stores definitions of data elements and their characteristics.", a:"Data dictionary"},
+  {c:"ch6", q:"___ deals with the policies and processes for managing the availability, usability, integrity, and security of the data employed in an enterprise.", a:"Data governance"},
+  {c:"ch6", q:"___ is the presence of different values for the same attribute when the same data are stored in multiple locations.", a:"Data inconsistency"},
+  {c:"ch6", q:"A(n) ___ is a repository that stores a vast amount of raw data in its native format until it is needed.", a:"Data lake"},
+  {c:"ch6", q:"A(n) ___ is a specialized language used to add, change, delete, and retrieve the data in the database.", a:"Data manipulation language"},
+  {c:"ch6", q:"A(n) ___ is a subset of a data warehouse in which a summarized or highly focused portion of the organization's data is placed in a separate database for a specific population of users.", a:"Data mart"},
+  {c:"ch6", q:"___ provides insights into corporate data that cannot be obtained with OLAP by finding hidden patterns and relationships in large databases.", a:"Data mining"},
+  {c:"ch6", q:"A(n) ___ is a structured survey of the accuracy and level of completeness of the data in an information system.", a:"Data quality audit"},
+  {c:"ch6", q:"___ is the presence of duplicate data in multiple data files so that the same data are stored in more than one place or location.", a:"Data redundancy"},
+  {c:"ch6", q:"A(n) ___ is a database that stores current and historical data of potential interest to decision makers throughout the company.", a:"Data warehouse"},
+  {c:"ch6", q:"A(n) ___ is a collection of data organized to serve many applications efficiently by centralizing the data and controlling redundant data.", a:"Database"},
+  {c:"ch6", q:"A(n) ___ is software that permits an organization to centralize data, manage them efficiently, and provide access to the stored data by application programs.", a:"Database management system (DBMS)"},
+  {c:"ch6", q:"A(n) ___ is a computer in a client/server environment that is responsible for running a DBMS to process SQL statements and perform database management tasks.", a:"Database server"},
+  {c:"ch6", q:"A(n) ___ is a database that is stored in more than one physical location.", a:"Distributed database"},
+  {c:"ch6", q:"A(n) ___ is a person, place, thing, or event on which we store and maintain information.", a:"Entity"},
+  {c:"ch6", q:"A(n) ___ is a schematic used to clarify table relationships in a relational database.", a:"Entity-relationship diagram"},
+  {c:"ch6", q:"A grouping of characters into a word, a group of words, or a complete number is called a(n) ___.", a:"Field"},
+  {c:"ch6", q:"A group of records of the same type is called a(n) ___.", a:"File"},
+  {c:"ch6", q:"A(n) ___ is a field in a relational table that matches the primary key column of another table.", a:"Foreign key"},
+  {c:"ch6", q:"___ is an open-source software framework that enables distributed parallel processing of huge amounts of data across inexpensive computers.", a:"Hadoop"},
+  {c:"ch6", q:"___ relies primarily on a computer's main memory (RAM) for data storage, eliminating bottlenecks from retrieving and reading data in a traditional, disk-based database.", a:"In-memory computing"},
+  {c:"ch6", q:"A(n) ___ uniquely identifies each record so that the record can be retrieved, updated, or sorted.", a:"Key field"},
+  {c:"ch6", q:"___ use a more flexible data model and are designed for managing large data sets across many distributed machines and for easily scaling up or down.", a:"Nonrelational database management systems"},
+  {c:"ch6", q:"The process of creating small, stable, yet flexible and adaptive data structures from complex groups of data is called ___.", a:"Normalization"},
+  {c:"ch6", q:"___ supports multidimensional data analysis, enabling users to view the same data in different ways using multiple dimensions.", a:"Online analytical processing (OLAP)"},
+  {c:"ch6", q:"The ___ is the unique identifier for all the information in any row of the table, and this key cannot be duplicated.", a:"Primary key"},
+  {c:"ch6", q:"___ refers to the coupling of data stored in files and the specific programs required to update and maintain those files such that changes in programs require changes to the data.", a:"Program-data dependence"},
+  {c:"ch6", q:"A(n) ___ is a request for data from a database.", a:"Query"},
+  {c:"ch6", q:"A group of related fields, such as a student's identification number, the course taken, the date, and the grade, comprises a(n) ___.", a:"Record"},
+  {c:"ch6", q:"___ are rules enforced by relational database systems to ensure that relationships between coupled tables remain consistent.", a:"Referential integrity"},
+  {c:"ch6", q:"A(n) ___ organizes data into two-dimensional tables (called relations) with columns and rows.", a:"Relational DBMS"},
+  {c:"ch6", q:"___ mines text comments in an email message, blog, or social media conversation to detect favorable and unfavorable opinions about specific subjects.", a:"Sentiment analysis"},
+  {c:"ch6", q:"___ is the most prominent data manipulation language used today.", a:"Structured Query Language (SQL)"},
+  {c:"ch6", q:"___ tools help businesses analyze unstructured data sets, such as emails, memos, and survey responses, to discover patterns and relationships.", a:"Text mining"},
+  {c:"ch6", q:"A row or record in a relational database is also called a(n) ___.", a:"Tuple"},
+  {c:"ch6", q:"___ is the discovery and analysis of useful patterns and information from the World Wide Web.", a:"Web mining"},
+  {c:"ch6", q:"What are the problems of managing data resources in a traditional file environment?", a:"A traditional file environment leads to high data redundancy and inconsistency, program-data dependence (where changes in programs require changes in data), inflexibility, poor data security, and an inability to easily share data among applications.", t:"rq"},
+  {c:"ch6", q:"What are the major capabilities of database management systems (DBMS), and why is a relational DBMS so powerful?", a:"A DBMS centralizes data, manages it efficiently, and separates the logical view from the physical view. A relational DBMS is powerful because it represents data as two-dimensional tables (relations) and can easily combine information from different tables using operations like select, project, and join.", t:"rq"},
+  {c:"ch6", q:"What are the principal tools and technologies for accessing information from databases to improve business performance and decision making?", a:"Principal tools include data warehouses and data marts, Hadoop (for distributed processing of big data), in-memory computing, analytical platforms, Online Analytical Processing (OLAP) for multidimensional data, data mining, and text/web mining.", t:"rq"},
+  {c:"ch6", q:"Why are information policy, data administration, and data quality assurance essential for managing the firm's data resources?", a:"Information policy specifies rules for sharing and standardizing data, while data administration manages these policies. Data quality assurance is crucial because databases with inaccurate or inconsistent data lead to flawed business decisions, operational inefficiencies, and system failures.", t:"rq"},
+  {c:"ch7", q:"___ are cellular networks with transmission speeds ranging from 144 Kbps to more than 2 Mbps, offering fair transmission speeds for email, browsing, and web shopping.", a:"3G networks"},
+  {c:"ch7", q:"___ are high-speed cellular networks that have entirely packet-switched speeds reaching 100 Mbps, suitable for streaming video.", a:"4G networks"},
+  {c:"ch7", q:"___ is the next generation of wireless networking, capable of transmitting data in the gigabit range and supporting massive numbers of IoT devices.", a:"5G"},
+  {c:"ch7", q:"The difference between the highest and lowest frequencies that can be accommodated on a single channel is called its ___.", a:"Bandwidth"},
+  {c:"ch7", q:"A(n) ___ is a popular term for a weblog, designating an informal yet structured website where individuals can publish stories, opinions, and links to other websites.", a:"Blog"},
+  {c:"ch7", q:"___ is the popular name for the 802.15 wireless networking standard, which is useful for creating personal area networks (PANs).", a:"Bluetooth"},
+  {c:"ch7", q:"___ refers to high-speed transmission technology; it also designates a single communications medium that can transmit multiple channels of data simultaneously.", a:"Broadband"},
+  {c:"ch7", q:"___ use digital cable television lines to provide high-speed Internet access.", a:"Cable Internet connections"},
+  {c:"ch7", q:"___ enables two or more people who are simultaneously connected to the Internet to hold live, interactive conversations.", a:"Chat"},
+  {c:"ch7", q:"The ___ is a portion of the Internet that is intentionally hidden from search engines, uses masked IP addresses, and is accessible only with a special web browser.", a:"Dark web"},
+  {c:"ch7", q:"___ technologies operate over existing telephone lines to carry voice, data, and video at transmission rates ranging from 385 Kbps to 40 Mbps.", a:"Digital subscriber line (DSL)"},
+  {c:"ch7", q:"The ___ is the English-like name that corresponds to the unique 32-bit numeric IP address for each computer connected to the Internet.", a:"Domain name"},
+  {c:"ch7", q:"The ___ converts domain names to IP addresses.", a:"Domain Name System (DNS)"},
+  {c:"ch7", q:"___ enables messages to be exchanged from computer to computer, with capabilities for routing messages to multiple recipients, forwarding messages, and attaching text documents or multimedia.", a:"Email"},
+  {c:"ch7", q:"___ is a tool for retrieving and transferring files from a remote computer.", a:"File Transfer Protocol (FTP)"},
+  {c:"ch7", q:"The number of cycles per second that can be sent through a telecommunications medium is measured in ___.", a:"Hertz"},
+  {c:"ch7", q:"___ are locations with one or more access points providing wireless Internet access and are often found in public places.", a:"Hotspots"},
+  {c:"ch7", q:"___ are very simple devices that connect network components, broadcasting a packet of data to all other connected devices.", a:"Hubs"},
+  {c:"ch7", q:"The communications standard used to transfer pages on the web is ___.", a:"Hypertext Transfer Protocol (HTTP)"},
+  {c:"ch7", q:"___ is a type of chat service that enables participants to create their own private chat channels.", a:"Instant messaging"},
+  {c:"ch7", q:"The ___ is a pervasive web in which each object or machine has a unique identity and is able to use the Internet to link with other machines or send data.", a:"Internet of Things (IoT)"},
+  {c:"ch7", q:"A(n) ___ is a 32-bit number represented by four strings of numbers ranging from 0 to 255 separated by periods, assigned to every computer on the Internet.", a:"Internet Protocol (IP) address"},
+  {c:"ch7", q:"A(n) ___ is a commercial organization with a permanent connection to the Internet that sells temporary connections to retail subscribers.", a:"Internet service provider (ISP)"},
+  {c:"ch7", q:"___ is an advanced networking consortium representing over 500 U.S. universities, private businesses, and government agencies working to build a high-capacity, 100 Gbps network.", a:"Internet2"},
+  {c:"ch7", q:"___ is the new IP addressing system that uses 128-bit addresses, replacing the older system to accommodate more devices.", a:"IPv6"},
+  {c:"ch7", q:"A(n) ___ is designed to connect personal computers and other digital devices within a half-mile or 500-meter radius.", a:"Local area network (LAN)"},
+  {c:"ch7", q:"A(n) ___ is a network that spans a metropolitan area, usually a city and its major suburbs.", a:"Metropolitan area network (MAN)"},
+  {c:"ch7", q:"___ is a type of blogging that features very short posts, such as those on Twitter.", a:"Microblogging"},
+  {c:"ch7", q:"A(n) ___ connects your computer to the Internet by translating digital signals into analog form and back again.", a:"Modem"},
+  {c:"ch7", q:"___ is a short-range wireless connectivity standard that uses electromagnetic radio fields to enable two compatible devices to exchange data when brought within a few centimeters of each other.", a:"Near field communication (NFC)"},
+  {c:"ch7", q:"The ___ routes and manages communications on the network and coordinates network resources.", a:"Network operating system (NOS)"},
+  {c:"ch7", q:"___ is a method of slicing digital messages into parcels called packets, sending the packets along different communication paths as they become available, and then reassembling the packets at their destination.", a:"Packet switching"},
+  {c:"ch7", q:"___ network architecture links computers directly to each other so that they can share files and resources without a dedicated server.", a:"Peer-to-peer"},
+  {c:"ch7", q:"Bluetooth can be used to link up to eight devices within a 10-meter area using low-power, radio-based communication to create ___.", a:"Personal area networks (PANs)"},
+  {c:"ch7", q:"___ is a part of a search algorithm that predicts what a user is typing and suggests search queries as the user types.", a:"Predictive search"},
+  {c:"ch7", q:"A(n) ___ is a set of rules and procedures governing transmission of information between two points in a network.", a:"Protocol"},
+  {c:"ch7", q:"___ systems provide a powerful technology for tracking the movement of goods throughout the supply chain using tiny tags with embedded microchips.", a:"Radio frequency identification (RFID)"},
+  {c:"ch7", q:"A(n) ___ is a communications processor used to route packets of data through different networks, ensuring that the data sent gets to the correct address.", a:"Router"},
+  {c:"ch7", q:"___ pulls specified content from websites and feeds it automatically to users' computers.", a:"RSS"},
+  {c:"ch7", q:"___ is the practice of using search engines to deliver sponsored links to users based on their search queries.", a:"Search engine marketing"},
+  {c:"ch7", q:"___ is the process of improving the quality and volume of web traffic to a website by employing a series of techniques that help a website achieve a higher ranking with the major search engines.", a:"Search engine optimization (SEO)"},
+  {c:"ch7", q:"___ attempt to solve the problem of finding useful information on the web nearly instantly.", a:"Search engines"},
+  {c:"ch7", q:"___ is search technology capable of understanding human language and behavior, aiming to build a search engine that could really understand human queries.", a:"Semantic search"},
+  {c:"ch7", q:"___ use intelligent agent software for searching the Internet for shopping information.", a:"Shopping bots"},
+  {c:"ch7", q:"___ combine the functionality of a cell phone with that of a small web-connected computer.", a:"Smartphones"},
+  {c:"ch7", q:"___ sites enable users to build communities of friends and professional colleagues.", a:"Social networking"},
+  {c:"ch7", q:"___ is a new networking approach in which many of these control functions are managed by one central program, which can run on inexpensive commodity servers.", a:"Software-defined networking (SDN)"},
+  {c:"ch7", q:"A(n) ___ has more intelligence than a hub and can filter and forward data to a specified destination on the network.", a:"Switch"},
+  {c:"ch7", q:"___ are dedicated telephone lines offering guaranteed delivery at 1.54 Mbps.", a:"T1 lines"},
+  {c:"ch7", q:"___ allows someone to log on to one computer system and do work on another.", a:"Telnet"},
+  {c:"ch7", q:"___ is a single, common, worldwide standard suite of protocols developed by the U.S. Department of Defense.", a:"Transmission Control Protocol/Internet Protocol (TCP/IP)"},
+  {c:"ch7", q:"___ integrates disparate channels for voice communications, data communications, instant messaging, email, and electronic conferencing into a single experience.", a:"Unified communications"},
+  {c:"ch7", q:"The directory path and document name are two more pieces of information within the web address that help the browser track down the requested page; together, the address is called a(n) ___.", a:"Uniform resource locator (URL)"},
+  {c:"ch7", q:"A(n) ___ is a secure, encrypted, private network that has been configured within a public network to take advantage of the economies of scale and management facilities of large networks.", a:"Virtual private network (VPN)"},
+  {c:"ch7", q:"The ___ refers to websites such as Pinterest where pictures replace text documents and users search on pictures and visual characteristics.", a:"Visual web"},
+  {c:"ch7", q:"___ technology delivers voice information in digital form using packet switching, avoiding the tolls charged by local and long-distance telephone networks.", a:"Voice over IP (VoIP)"},
+  {c:"ch7", q:"A(n) ___ is a collection of web pages linked to a home page.", a:"Website"},
+  {c:"ch7", q:"___ span broad geographical distances—entire regions, states, continents, or the entire globe.", a:"Wide area networks (WANs)"},
+  {c:"ch7", q:"The 802.11 set of standards for wireless LANs and wireless Internet access is also known as ___.", a:"Wi-Fi"},
+  {c:"ch7", q:"A(n) ___ is a collaborative website where visitors can add, delete, or modify content on the site, including the work of previous authors.", a:"Wiki"},
+  {c:"ch7", q:"___ stands for Worldwide Interoperability for Microwave Access, and it has a wireless access range of up to 31 miles and a transmission speed of up to 75 Mbps.", a:"WiMax"},
+  {c:"ch7", q:"___ are networks of interconnected wireless devices that are embedded into the physical environment to provide measurements of many points over large spaces.", a:"Wireless sensor networks (WSNs)"},
+  {c:"ch7", q:"What are the principal components of telecommunications networks and key networking technologies?", a:"A basic network consists of client computers, dedicated servers, network interfaces, a connection medium, a network operating system, and a switch/router. Key technologies shaping modern networks are client/server computing, packet switching, and the universal TCP/IP standard.", t:"rq"},
+  {c:"ch7", q:"What are the different types of networks?", a:"Networks are classified by geographic scope. Local area networks (LANs) connect devices within a small area like an office. Metropolitan area networks (MANs) span a city. Wide area networks (WANs) span broad geographical distances, such as regions, continents, or the globe.", t:"rq"},
+  {c:"ch7", q:"How do the Internet and Internet technology work, and how do they support communication and e-business?", a:"The Internet is a global network of networks using TCP/IP and relies on the Domain Name System (DNS) to route IP addresses. It supports e-business by providing services like email, FTP, VoIP, the World Wide Web, and virtual private networks (VPNs) for secure corporate communications.", t:"rq"},
+  {c:"ch7", q:"What are the principal technologies and standards for wireless networking, communications, and Internet access?", a:"Principal technologies include cellular networks (3G, 4G, 5G), Bluetooth for personal area networks (PANs), Wi-Fi for local area networks (LANs), and WiMax for long-range wireless. RFID systems and wireless sensor networks (WSNs) are heavily used for tracking goods and environmental monitoring.", t:"rq"},
+  {c:"ch8", q:"A(n) ___ defines acceptable uses of the firm's information resources and computing equipment, including desktop and laptop computers, wireless devices, telephones, and the Internet.", a:"Acceptable use policy (AUP)"},
+  {c:"ch8", q:"___ includes antivirus and antispyware software to prevent, detect, and remove malware.", a:"Anti-malware software"},
+  {c:"ch8", q:"___ are specific controls unique to each computerized application, such as payroll or order processing.", a:"Application controls"},
+  {c:"ch8", q:"___ refers to the ability to know that a person is who he or she claims to be.", a:"Authentication"},
+  {c:"ch8", q:"___ uses systems that read and interpret individual human traits, such as fingerprints, irises, and voices, in order to grant or deny access.", a:"Biometric authentication"},
+  {c:"ch8", q:"A(n) ___ is a network of zombie PCs that hackers have infected with malicious software without the owners' knowledge.", a:"Botnet"},
+  {c:"ch8", q:"Software defects that can create security vulnerabilities are called ___.", a:"Bugs"},
+  {c:"ch8", q:"___ focuses on how the company can restore business operations after a disaster strikes, identifying critical business processes and determining action plans.", a:"Business continuity planning"},
+  {c:"ch8", q:"___ occurs when an individual or computer program fraudulently clicks on an online ad without any intention of learning more about the advertiser or making a purchase.", a:"Click fraud"},
+  {c:"ch8", q:"___ is defined as any violations of criminal law that involve a knowledge of computer technology for their perpetration, investigation, or prosecution.", a:"Computer crime"},
+  {c:"ch8", q:"___ is the scientific collection, examination, authentication, preservation, and analysis of data held on or retrieved from computer storage media to be used as evidence.", a:"Computer forensics"},
+  {c:"ch8", q:"A(n) ___ is a rogue software program that attaches itself to other software programs or data files to be executed, usually without user knowledge or permission.", a:"Computer virus"},
+  {c:"ch8", q:"___ are all the methods, policies, and organizational procedures that ensure the safety of the organization's assets; the accuracy and reliability of its records; and operational adherence to management standards.", a:"Controls"},
+  {c:"ch8", q:"___ is the intentional disruption, defacement, or even destruction of a website or corporate information system.", a:"Cybervandalism"},
+  {c:"ch8", q:"___ is a state-sponsored activity designed to cripple and defeat another state or nation by penetrating its computers or networks.", a:"Cyberwarfare"},
+  {c:"ch8", q:"In a(n) ___ attack, hackers flood a network server or web server with many thousands of false communications or requests for services to crash the network.", a:"Denial-of-service (DoS) attack"},
+  {c:"ch8", q:"___ are data files used to establish the identity of users and electronic assets for protection of online transactions.", a:"Digital certificates"},
+  {c:"ch8", q:"___ refers to the ability of an organization to quickly adapt to disruptions, maintain operations, and recover securely from digital shocks.", a:"Digital resiliency"},
+  {c:"ch8", q:"___ devises plans for the restoration of disrupted computing and communications services.", a:"Disaster recovery planning"},
+  {c:"ch8", q:"A(n) ___ attack uses numerous computers to inundate and overwhelm the network from numerous launch points.", a:"Distributed denial-of-service (DDoS) attack"},
+  {c:"ch8", q:"___ refers to periods of time in which a system is not operational.", a:"Downtime"},
+  {c:"ch8", q:"A(n) ___ consists of malware that comes with a downloaded file that a user intentionally or unintentionally requests.", a:"Drive-by download"},
+  {c:"ch8", q:"___ is the process of transforming plain text or data into cipher text that cannot be read by anyone other than the sender and the intended receiver.", a:"Encryption"},
+  {c:"ch8", q:"___ wireless networks pretend to offer trustworthy Wi-Fi connections to the Internet, such as those in airport lounges or coffee shops.", a:"Evil twin"},
+  {c:"ch8", q:"___ contain redundant hardware, software, and power supply components that create an environment that provides continuous, uninterrupted service.", a:"Fault-tolerant computer systems"},
+  {c:"ch8", q:"A(n) ___ is a combination of hardware and software that controls the flow of incoming and outgoing network traffic.", a:"Firewall"},
+  {c:"ch8", q:"___ govern the design, security, and use of computer programs and the security of data files in general throughout the organization's IT infrastructure.", a:"General controls"},
+  {c:"ch8", q:"The ___ requires financial institutions to ensure the security and confidentiality of customer data.", a:"Gramm-Leach-Bliley Act"},
+  {c:"ch8", q:"A(n) ___ is an individual who intends to gain unauthorized access to a computer system.", a:"Hacker"},
+  {c:"ch8", q:"___ outlines medical security and privacy rules and procedures for simplifying the administration of healthcare billing and automating the transfer of healthcare data.", a:"HIPAA"},
+  {c:"ch8", q:"___ consists of business processes and software tools for identifying valid users of a system and controlling their access to system resources.", a:"Identity management"},
+  {c:"ch8", q:"___ is a crime in which an imposter obtains key pieces of personal information, such as social security identification numbers, to impersonate someone else.", a:"Identity theft"},
+  {c:"ch8", q:"A(n) ___ examines the firm's overall security environment as well as controls governing individual information systems.", a:"Information systems audit"},
+  {c:"ch8", q:"___ feature full-time monitoring tools placed at the most vulnerable points or \"hot spots\" of corporate networks to detect and deter intruders continually.", a:"Intrusion detection systems"},
+  {c:"ch8", q:"___ record every keystroke made on a computer to steal serial numbers for software, to launch Internet attacks, to gain access to email accounts, or to obtain passwords.", a:"Keyloggers"},
+  {c:"ch8", q:"___ is a general term for malicious software programs, including viruses, worms, and Trojan horses.", a:"Malware"},
+  {c:"ch8", q:"___ are external organizations that monitor network activity and perform vulnerability testing and intrusion detection.", a:"Managed security service providers (MSSPs)"},
+  {c:"ch8", q:"In ___, transactions entered online are immediately processed by the computer.", a:"Online transaction processing"},
+  {c:"ch8", q:"A(n) ___ is a secret word or string of characters used for authentication.", a:"Password"},
+  {c:"ch8", q:"___ are small pieces of software used to repair flaws without disturbing the proper operation of the software.", a:"Patches"},
+  {c:"ch8", q:"___ redirects users to a bogus web page, even when the individual types the correct web page address into his or her browser.", a:"Pharming"},
+  {c:"ch8", q:"___ involves setting up fake websites or sending email messages that look like those of legitimate businesses to ask users for confidential personal data.", a:"Phishing"},
+  {c:"ch8", q:"___ uses two keys: one shared (or public) and one totally private.", a:"Public key encryption"},
+  {c:"ch8", q:"___ is the use of public key cryptography working with a certificate authority.", a:"Public key infrastructure (PKI)"},
+  {c:"ch8", q:"___ tries to extort money from users by taking control of their computers or displaying annoying pop-up messages.", a:"Ransomware"},
+  {c:"ch8", q:"A(n) ___ determines the level of risk to the firm if a specific activity or process is not properly controlled.", a:"Risk assessment"},
+  {c:"ch8", q:"The ___ was designed to protect investors after the financial scandals at Enron, WorldCom, and other public companies.", a:"Sarbanes-Oxley Act"},
+  {c:"ch8", q:"___ is another protocol used for encrypting data flowing over the Internet, but it is limited to individual messages.", a:"Secure Hypertext Transfer Protocol (S-HTTP)"},
+  {c:"ch8", q:"___ enable client and server computers to manage encryption and decryption activities as they communicate with each other during a secure web session.", a:"Secure Sockets Layer (SSL)"},
+  {c:"ch8", q:"___ refers to the policies, procedures, and technical measures used to prevent unauthorized access, alteration, theft, or physical damage to information systems.", a:"Security"},
+  {c:"ch8", q:"A(n) ___ consists of statements ranking information risks, identifying acceptable security goals, and identifying the mechanisms for achieving these goals.", a:"Security policy"},
+  {c:"ch8", q:"A(n) ___ is a device about the size of a credit card that contains a chip formatted with access permission and other data.", a:"Smart card"},
+  {c:"ch8", q:"A(n) ___ is a type of eavesdropping program that monitors information traveling over a network.", a:"Sniffer"},
+  {c:"ch8", q:"___ involves tricking employees into revealing their passwords by pretending to be legitimate members of the company in need of information.", a:"Social engineering"},
+  {c:"ch8", q:"___ involves hiding one's true identity or redirecting a web link to an address different from the intended one.", a:"Spoofing"},
+  {c:"ch8", q:"___ is software that secretly gathers information about users while they browse the web.", a:"Spyware"},
+  {c:"ch8", q:"___ take advantage of vulnerabilities in poorly coded web application software to introduce malicious program code into a company's systems and networks.", a:"SQL injection attack"},
+  {c:"ch8", q:"A(n) ___ is a physical device, similar to an identification card, that is designed to prove the identity of a single user.", a:"Token"},
+  {c:"ch8", q:"A(n) ___ is a software program that appears to be benign but then does something other than expected.", a:"Trojan horse"},
+  {c:"ch8", q:"___ increases security by validating users through a multistep process.", a:"Two-factor authentication"},
+  {c:"ch8", q:"Security vendors provide comprehensive security management products called ___ to help businesses reduce costs and improve manageability.", a:"Unified threat management (UTM)"},
+  {c:"ch8", q:"___ is an eavesdropping technique in which eavesdroppers drive by buildings or park outside and try to intercept wireless network traffic.", a:"War driving"},
+  {c:"ch8", q:"A(n) ___ is an independent computer program that copies itself from one computer to other computers over a network.", a:"Worm"},
+  {c:"ch8", q:"___ are holes in the software unknown to its creator.", a:"Zero-day vulnerabilities"},
+  {c:"ch8", q:"Why are information systems vulnerable to destruction, error, and abuse?", a:"Digital data is highly vulnerable to hardware/software failures, user errors, and disasters. Furthermore, the Internet is an open, easily accessible network, exposing corporate systems to external threats like hackers, malicious software (viruses, worms, Trojans), and denial-of-service (DoS) attacks.", t:"rq"},
+  {c:"ch8", q:"What is the business value of security and control?", a:"Without adequate security, firms lose sales, productivity, and face massive legal liability for failing to protect confidential data. Strong security and controls prevent financial loss, protect trade secrets, maintain reputation, and ensure compliance with strict government regulations (like HIPAA or Sarbanes-Oxley).", t:"rq"},
+  {c:"ch8", q:"What are the components of an organizational framework for security and control?", a:"A strong framework requires general and application controls, routine risk assessments, a comprehensive security policy (including an Acceptable Use Policy), identity management procedures, business continuity/disaster recovery planning, and regular information systems audits.", t:"rq"},
+  {c:"ch8", q:"What are the most important tools and technologies for safeguarding information resources?", a:"Crucial tools include identity management and authentication software (passwords, biometrics, two-factor authentication), firewalls, intrusion detection systems, anti-malware software, and encryption technologies (such as SSL and public key infrastructure) to protect data in transit.", t:"rq"},
+];
+
+// ---------- state ----------
+const STORE_KEY = "mis-flashcards-v1";
+let state = { known:{}, review:{} };   // index-based maps
+let filter = "all";
+let section = "all";   // all | g (glossary) | r (review questions)
+let reviewOnly = false;
+let order = CARDS.map((_,i)=>i);
+let pos = 0;
+let flipped = false;
+
+const $ = s => document.querySelector(s);
+const card = $("#card");
+
+// ---------- persistence (graceful) ----------
+async function load(){
+  // standalone browser (file:// or hosted): use localStorage
+  try{
+    const v = localStorage.getItem(STORE_KEY);
+    if(v){ state = JSON.parse(v); return; }
+  }catch(e){}
+  // fallback for the in-app artifact runtime
+  try{
+    if(window.storage){
+      const r = await window.storage.get(STORE_KEY);
+      if(r && r.value) state = JSON.parse(r.value);
+    }
+  }catch(e){ /* first run / unavailable -> keep defaults */ }
+}
+async function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  try{ if(window.storage) await window.storage.set(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+// ---------- deck building ----------
+function buildOrder(keepShuffle){
+  let list = CARDS.map((_,i)=>i).filter(i=>{
+    if(filter!=="all" && CARDS[i].c!==filter) return false;
+    if(section==="g" && CARDS[i].t==="rq") return false;
+    if(section==="r" && CARDS[i].t!=="rq") return false;
+    if(reviewOnly && !state.review[i]) return false;
+    return true;
+  });
+  if(keepShuffle) list = shuffleArr(list);
+  order = list;
+  pos = 0;
+  flipped = false;
+}
+function shuffleArr(a){
+  a=[...a];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+// ---------- render ----------
+function catStyleVars(c){ return CATS[c].color; }
+
+function renderChips(){
+  const counts = {all:CARDS.length};
+  for(const k in CATS) counts[k]=0;
+  CARDS.forEach(c=>counts[c.c]++);
+  let html = chip("all","All", "var(--gold)", counts.all);
+  for(const k in CATS) html += chip(k, CATS[k].name, CATS[k].color, counts[k]);
+  $("#chips").innerHTML = html;
+  document.querySelectorAll(".chip").forEach(el=>{
+    el.onclick=()=>{ filter=el.dataset.k; buildOrder(false); render(); renderChips(); renderSegs(); };
+  });
+}
+
+function renderSegs(){
+  const inCh = i => filter==="all" || CARDS[i].c===filter;
+  let g=0, r=0;
+  CARDS.forEach((c,i)=>{ if(!inCh(i)) return; if(c.t==="rq") r++; else g++; });
+  const seg=(k,label,cnt)=>`<button class="seg ${section===k?'active':''}" data-s="${k}">${label}<span class="scnt">${cnt}</span></button>`;
+  $("#segs").innerHTML = seg("all","All",g+r) + seg("g","Glossary",g) + seg("r","Review Q\u2019s",r);
+  document.querySelectorAll(".seg").forEach(el=>{
+    el.onclick=()=>{ section=el.dataset.s; buildOrder(false); render(); renderSegs(); };
+  });
+}
+function chip(k,name,color,cnt){
+  const active = filter===k ? "active":"";
+  return `<button class="chip ${active}" data-k="${k}" style="--cat:${color}">
+    <span class="dot"></span>${name}<span class="cnt">${cnt}</span></button>`;
+}
+
+function render(){
+  // score
+  const knownN = Object.keys(state.known).length;
+  $("#known-count").textContent = knownN;
+  $("#sub").textContent = `${CARDS.length} cards · 8 chapters`;
+
+  if(order.length===0){
+    $("#card-area").querySelector(".stage").innerHTML =
+      `<div class="empty"><b>Nothing here yet</b>
+       <span>${reviewOnly?"No cards marked “still learning.” Flip some cards first.":"No cards in this topic."}</span></div>`;
+    $("#fill").style.width="0";
+    return;
+  }
+  // (re)ensure card markup exists
+  if(!document.querySelector(".card")) location.reload();
+
+  const idx = order[pos];
+  const c = CARDS[idx];
+  const cl = catStyleVars(c.c);
+  card.style.setProperty("--cat", cl);
+  document.querySelectorAll(".face").forEach(f=>f.style.setProperty("--cat",cl));
+
+  const secLabel = (c.t==="rq") ? " \u00b7 Review" : " \u00b7 Glossary";
+  $("#f-cat").textContent = CATS[c.c].name + secLabel;
+  $("#b-cat").textContent = CATS[c.c].name + secLabel;
+  const counterTxt = `${pos+1} / ${order.length}`;
+  $("#f-counter").textContent = counterTxt;
+  $("#b-counter").textContent = counterTxt;
+
+  // question / term / review-question front
+  const isTerm = c.t==="term", isRq = c.t==="rq";
+  if(isTerm){
+    $("#f-q").innerHTML = '<span class="term-prompt">'+c.q+'</span>';
+  }else{
+    $("#f-q").innerHTML = '<span class="qline">'+c.q.replace(/___/g,'<span class="blank">_____</span>')+'</span>';
+  }
+  document.querySelector(".front .hint").textContent =
+    isTerm ? "Tap or press space for the definition" :
+    isRq   ? "Tap or press space for the answer" :
+             "Tap card or press space to reveal";
+  document.querySelector(".back .a-label").textContent =
+    isTerm ? "Definition" : isRq ? "Answer" : "Answer";
+
+  // answer
+  const ans = $("#b-a");
+  if(Array.isArray(c.a)){
+    ans.className="a-text";
+    ans.innerHTML = `<div class="a-multi">${c.a.map(p=>`<div class="pair"><span class="num">${p[0]}</span><span>${p[1]}</span></div>`).join("")}</div>`;
+  }else if(isTerm || isRq || c.a.length>60){
+    ans.className="a-def";
+    ans.innerHTML = c.pg ? c.a.replace(/\n/g,"<br>")+`<span class="pg">${c.pg}</span>` : c.a.replace(/\n/g,"<br>");
+  }else{
+    ans.className = "a-text" + (c.a.length>22?" small":"");
+    ans.textContent = c.a;
+  }
+
+  // flip state
+  card.classList.toggle("flipped", flipped);
+
+  // judge button states
+  $("#mark-know").style.opacity = state.known[idx]?1:.85;
+  $("#mark-review").style.opacity = state.review[idx]?1:.85;
+  $("#mark-know").textContent = state.known[idx] ? "✓ Mastered" : "Got it";
+  if(!state.known[idx]){ $("#mark-know").innerHTML = 'Got it <span class="k">K</span>'; }
+  $("#mark-review").innerHTML = state.review[idx] ? 'Marked ↺ <span class="k">J</span>' : 'Still learning <span class="k">J</span>';
+
+  // progress
+  $("#fill").style.width = ((pos+1)/order.length*100)+"%";
+
+  // review-only button
+  $("#review-only").classList.toggle("on", reviewOnly);
+}
+
+// ---------- actions ----------
+function flip(){ flipped=!flipped; render(); }
+function next(){ if(pos<order.length-1){pos++; flipped=false; render();} }
+function prev(){ if(pos>0){pos--; flipped=false; render();} }
+
+function markKnown(){
+  const idx=order[pos];
+  if(state.known[idx]){ delete state.known[idx]; }
+  else { state.known[idx]=1; delete state.review[idx]; }
+  save(); 
+  if(state.known[idx]) advanceOrRender(); else render();
+}
+function markReview(){
+  const idx=order[pos];
+  if(state.review[idx]) delete state.review[idx];
+  else { state.review[idx]=1; delete state.known[idx]; }
+  save();
+  render();
+}
+function advanceOrRender(){
+  if(reviewOnly){ buildOrder(false); if(pos>=order.length) pos=Math.max(0,order.length-1); render(); }
+  else if(pos<order.length-1){ next(); } else { render(); }
+}
+
+// ---------- wire up ----------
+card.addEventListener("click", flip);
+$("#next").onclick = e=>{e.stopPropagation(); next();};
+$("#prev").onclick = e=>{e.stopPropagation(); prev();};
+$("#mark-know").onclick = e=>{e.stopPropagation(); markKnown();};
+$("#mark-review").onclick = e=>{e.stopPropagation(); markReview();};
+$("#shuffle").onclick = ()=>{ buildOrder(true); render(); };
+$("#reset").onclick = ()=>{ state={known:{},review:{}}; save(); reviewOnly=false; buildOrder(false); render(); renderChips(); renderSegs(); };
+$("#review-only").onclick = ()=>{ reviewOnly=!reviewOnly; buildOrder(false); render(); };
+
+document.addEventListener("keydown", e=>{
+  if(e.target.tagName==="INPUT") return;
+  if(e.code==="Space"||e.code==="Enter"){ e.preventDefault(); flip(); }
+  else if(e.code==="ArrowRight"){ e.preventDefault(); next(); }
+  else if(e.code==="ArrowLeft"){ e.preventDefault(); prev(); }
+  else if(e.key==="k"||e.key==="K"){ markKnown(); }
+  else if(e.key==="j"||e.key==="J"){ markReview(); }
+});
+
+// ---------- init ----------
+(async function(){
+  await load();
+  renderChips();
+  renderSegs();
+  buildOrder(false);
+  render();
+})();
+</script>
+</body>
+</html>
